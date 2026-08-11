@@ -1,4 +1,4 @@
-const CACHE = "mtg-scanner-v10";
+const CACHE = "mtg-scanner-v11";
 const ASSETS = ["./", "index.html", "styles.css", "manifest.json"];
 
 self.addEventListener("install", (event) => {
