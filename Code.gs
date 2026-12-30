@@ -4,18 +4,23 @@
  * Este script se pega en el editor de Apps Script (script.google.com)
  * de una Google Sheet propia, y se despliega como "Web App".
  * La app web le hace POST con los datos de cada carta escaneada
- * y este script agrega una fila a la hoja "Cartas".
+ * y este script agrega una fila a la hoja de la persona elegida.
  *
  * Ver README.md para el paso a paso de instalación.
  */
 
-const SHEET_NAME = "Cartas";
+// Personas que pueden guardar cartas: cada una tiene su propia hoja (pestaña).
+// Si cambiás esta lista, cambiá también las opciones de "owner" en index.html.
+const OWNERS = ["Sindy", "Javi", "Nacho"];
 const HEADERS = ["Fecha", "Imagen", "Nombre", "Edición", "Foil", "Precio USD", "Precio EUR", "Link Scryfall"];
 
 function doPost(e) {
   try {
     const data = JSON.parse(e.postData.contents);
-    const sheet = getOrCreateSheet_();
+    if (!OWNERS.includes(data.owner)) {
+      return jsonResponse_({ status: "error", message: "Persona no válida: " + (data.owner || "(vacía)") });
+    }
+    const sheet = getOrCreateSheet_(data.owner);
 
     sheet.appendRow([
       new Date(),
@@ -28,7 +33,7 @@ function doPost(e) {
       data.scryfallUri || "",
     ]);
 
-    return jsonResponse_({ status: "ok" });
+    return jsonResponse_({ status: "ok", sheet: sheet.getName() });
   } catch (err) {
     return jsonResponse_({ status: "error", message: String(err) });
   }
@@ -40,11 +45,11 @@ function doGet(e) {
   );
 }
 
-function getOrCreateSheet_() {
+function getOrCreateSheet_(name) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = ss.getSheetByName(SHEET_NAME);
+  let sheet = ss.getSheetByName(name);
   if (!sheet) {
-    sheet = ss.insertSheet(SHEET_NAME);
+    sheet = ss.insertSheet(name);
   }
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(HEADERS);

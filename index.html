@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#141420">
   <title>MTG Scanner</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=7">
 </head>
 
 <body>
@@ -56,6 +56,15 @@
         </div>
       </div>
 
+      <fieldset class="owner-picker">
+        <legend>¿De quién es la carta?</legend>
+        <div class="owner-options">
+          <label><input type="radio" name="owner" value="Sindy"><span>Sindy</span></label>
+          <label><input type="radio" name="owner" value="Javi"><span>Javi</span></label>
+          <label><input type="radio" name="owner" value="Nacho"><span>Nacho</span></label>
+        </div>
+      </fieldset>
+
       <div class="result-actions">
         <button id="researchBtn">🔍 Buscar de nuevo con este nombre</button>
         <button id="addToSheetBtn" class="primary">➕ Agregar a Google Sheets</button>
@@ -78,7 +87,7 @@
   </footer>
 
   <script src="config.js?v=6"></script>
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 
 </html>

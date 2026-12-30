@@ -18,6 +18,7 @@ const els = {
   cardPriceUsd: document.getElementById("cardPriceUsd"),
   cardPriceEur: document.getElementById("cardPriceEur"),
   researchBtn: document.getElementById("researchBtn"),
+  ownerInputs: [...document.querySelectorAll('input[name="owner"]')],
   addToSheetBtn: document.getElementById("addToSheetBtn"),
   sheetStatus: document.getElementById("sheetStatus"),
   foilToggleBtn: document.getElementById("foilToggleBtn"),
@@ -262,6 +263,23 @@ els.researchBtn.addEventListener("click", async () => {
   showCard(card);
 });
 
+// --------------------------- Persona (hoja de destino) ---------------------------
+
+const OWNER_KEY = "mtg-scanner-owner";
+
+function getOwner() {
+  return els.ownerInputs.find((input) => input.checked)?.value || "";
+}
+
+// Recuerda la última persona elegida en este dispositivo.
+for (const input of els.ownerInputs) {
+  input.checked = input.value === localStorage.getItem(OWNER_KEY);
+  input.addEventListener("change", () => {
+    localStorage.setItem(OWNER_KEY, input.value);
+    els.sheetStatus.textContent = "";
+  });
+}
+
 // --------------------------- Guardar en Google Sheets ---------------------------
 
 els.addToSheetBtn.addEventListener("click", async () => {
@@ -272,8 +290,15 @@ els.addToSheetBtn.addEventListener("click", async () => {
   const scriptUrl = APPS_SCRIPT_URL;
   if (!currentCard) return;
 
+  const owner = getOwner();
+  if (!owner) {
+    setStatus(els.sheetStatus, "Elegí de quién es la carta antes de guardarla.", "err");
+    return;
+  }
+
   const { usd, eur } = getCardPrices(currentCard, isFoil);
   const payload = {
+    owner,
     name: els.cardName.value,
     setName: els.cardSet.value,
     foil: isFoil,
@@ -283,7 +308,7 @@ els.addToSheetBtn.addEventListener("click", async () => {
     scryfallUri: currentCard.scryfall_uri || "",
   };
 
-  setStatus(els.sheetStatus, "Guardando en Google Sheets...");
+  setStatus(els.sheetStatus, `Guardando en la hoja de ${owner}...`);
   try {
     // Content-Type text/plain evita el preflight CORS que Apps Script no soporta.
     const res = await fetch(scriptUrl, {
@@ -292,8 +317,13 @@ els.addToSheetBtn.addEventListener("click", async () => {
       body: JSON.stringify(payload),
     });
     const json = await res.json().catch(() => null);
-    if (json && json.status === "ok") {
-      setStatus(els.sheetStatus, "¡Agregada a la planilla! ✓", "ok");
+    if (json?.status === "ok" && json.sheet === owner) {
+      setStatus(els.sheetStatus, `¡Agregada a la hoja de ${owner}! ✓`, "ok");
+    } else if (json?.status === "ok") {
+      // Un Code.gs anterior ignora "owner" y guarda todo en la hoja "Cartas".
+      setStatus(els.sheetStatus, `Se guardó, pero no en la hoja de ${owner}. Falta actualizar Code.gs en Apps Script.`, "err");
+    } else if (json?.status === "error") {
+      setStatus(els.sheetStatus, `No se pudo guardar: ${json.message}`, "err");
     } else {
       setStatus(els.sheetStatus, "Se envió, pero no se pudo confirmar. Revisá la hoja.", "ok");
     }

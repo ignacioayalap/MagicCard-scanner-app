@@ -9,6 +9,7 @@ Sin necesidad de descargar apps pesadas ni pagar suscripciones, esta herramienta
 - 📷 **Escaneo inteligente**: Saca una foto de la carta y la aplicación usará **Gemini 2.5 Flash** para identificar el nombre de la carta y su edición.
 - 🔍 **Búsqueda automática**: Obtiene instantáneamente la imagen de la carta, nombre de la edición y precios actualizados en USD y EUR usando la API pública de **Scryfall**.
 - ✨ **Soporte Foil**: ¡Indica si tu carta es Foil para obtener su precio exacto de mercado!
+- 👥 **Una hoja por persona**: Elegí de quién es la carta y se guarda en su propia pestaña de la planilla.
 - 📝 **Integración con Google Sheets**: Con un solo clic, la carta (incluyendo su imagen, datos y precio) se guarda en tu planilla de Google Sheets personal.
 - 📱 **Instalable (PWA)**: Funciona en el navegador pero puedes instalarla en la pantalla de inicio de tu celular para usarla como una aplicación nativa.
 - 🔄 **Búsqueda manual**: Si la foto salió borrosa, podés escribir el nombre de la carta manualmente y el sistema buscará las coincidencias.
@@ -50,6 +51,14 @@ Para tener tu propio escáner funcionando, debes configurar dos partes: la base 
 7. Copia la **URL de la aplicación web** (termina en `/exec`). Esta URL es tu `APPS_SCRIPT_URL`.
 
 > ⚠️ **Nota de seguridad:** La opción "Cualquier usuario" permite que la app web pueda enviar datos sin pedir login de Google. Mantén tu URL secreta.
+
+#### Una hoja por persona
+
+Cada carta se guarda en la pestaña de la persona elegida en la app (Sindy, Javi o Nacho). Las pestañas se crean solas la primera vez que se guarda una carta.
+
+Para cambiar los nombres, editá la lista `OWNERS` en `Code.gs` y las opciones `owner` en `index.html` (tienen que coincidir).
+
+**Si ya tenías el script desplegado:** pegá el `Code.gs` nuevo, guardá y andá a **Implementar → Gestionar implementaciones → Editar (lápiz) → Versión: Nueva versión → Implementar**. Así se mantiene la misma URL. Las cartas viejas quedan en la hoja "Cartas".
 
 ### Paso 2: Desplegar la App Web (Recomendado: GitHub Pages)
 
