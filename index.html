@@ -9,7 +9,8 @@
   <link rel="manifest" href="manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&amp;family=Grenze:wght@500;600&amp;display=swap">
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&amp;family=Grenze:wght@500;600&amp;display=swap">
   <link rel="stylesheet" href="styles.css?v=8">
 </head>
 
@@ -17,7 +18,7 @@
 
   <header class="app-header">
     <h1>MTG Scanner</h1>
-    <p class="subtitle">Escaneá la carta, revisá que se identificó bien y cargala en la planilla putito</p>
+    <p class="subtitle">Escaneá la carta, revisá que se identificó bien y cargala en tu planilla</p>
   </header>
 
   <main>
@@ -25,9 +26,9 @@
     <!-- Escaneo -->
     <section class="card">
       <h2>Escanear carta</h2>
-      <button type="button" id="foilToggleBtn" class="toggle-btn" aria-pressed="false">✨ Foil: No</button>
+      <button type="button" id="foilToggleBtn" class="toggle-btn" aria-pressed="false">Foil: No</button>
       <label class="capture-btn" for="cameraInput">
-        📷 Sacar foto de la carta
+        Sacar foto
         <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
       </label>
       <canvas id="preview" hidden></canvas>
@@ -70,7 +71,7 @@
 
       <div class="result-actions">
         <button id="researchBtn">🔍 Buscar de nuevo con este nombre</button>
-        <button id="addToSheetBtn" class="primary">➕ Agregar a Google Sheets</button>
+        <button id="addToSheetBtn" class="primary">➕ Añadir</button>
       </div>
       <p id="sheetStatus" class="status"></p>
     </section>
@@ -85,8 +86,7 @@
   </main>
 
   <footer>
-    <p>Datos de cartas y precios vía <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a> (gratis,
-      sin API key).</p>
+    <p>Datos de cartas y precios vía <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a> </p>
   </footer>
 
   <script src="config.js?v=6"></script>
