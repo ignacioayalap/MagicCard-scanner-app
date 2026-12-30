@@ -34,6 +34,14 @@ Todo gratis: Scryfall no requiere key, y Google Apps Script + Sheets son gratuit
 
 > Nota de seguridad: "Cualquier usuario" significa que cualquiera que tenga esa URL exacta puede agregar filas a tu hoja. Para un proyecto personal está bien, pero no compartas la URL públicamente. Si más adelante querés cerrarlo más, se puede agregar un token secreto simple en el propio `Code.gs`.
 
+### Una hoja por persona
+
+Cada carta se guarda en la pestaña de la persona elegida en la app (Agusto, Javi o Nacho). Las pestañas se crean solas la primera vez que se guarda una carta.
+
+Para cambiar los nombres, editá la lista `OWNERS` en `Code.gs` y las opciones `owner` en `index.html` (tienen que coincidir).
+
+**Si ya tenías el script desplegado:** pegá el `Code.gs` nuevo, guardá y andá a **Implementar → Gestionar implementaciones → Editar (lápiz) → Versión: Nueva versión → Implementar**. Así se mantiene la misma URL. Las cartas viejas quedan en la hoja "Cartas".
+
 ## Paso 2 — Hostear la app web
 
 El celular necesita acceder a la app por **HTTPS** (o `localhost`) para poder usar la cámara. Opciones gratis, de más a menos simple:
@@ -61,7 +69,8 @@ El celular necesita acceder a la app por **HTTPS** (o `localhost`) para poder us
 1. Abrí la URL en el navegador del celular.
 2. Tocá **Sacar foto de la carta**, apuntá bien al nombre de la carta (que quede legible y derecho).
 3. Esperá el resultado. Si la IA no lee bien el nombre, corregilo a mano y tocá **Buscar de nuevo**.
-4. Tocá **Agregar a Google Sheets** — la fila aparece en tu hoja con imagen, nombre, edición y precio.
+4. Elegí de quién es la carta (la app recuerda la última elección en ese celular).
+5. Tocá **Agregar a Google Sheets** — la fila aparece en la hoja de esa persona con imagen, nombre, edición y precio.
 
 ## Limitaciones de este prototipo (a tener en cuenta)
 

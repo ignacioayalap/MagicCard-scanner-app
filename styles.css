@@ -148,6 +148,54 @@ canvas#preview {
   margin-top: 2px;
 }
 
+.owner-picker {
+  border: none;
+  margin: 14px 0 0;
+  padding: 0;
+}
+
+.owner-picker legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.owner-options {
+  display: flex;
+  gap: 8px;
+}
+
+.owner-options label {
+  flex: 1;
+  position: relative;
+  cursor: pointer;
+}
+
+.owner-options input {
+  position: absolute;
+  opacity: 0;
+}
+
+.owner-options span {
+  display: block;
+  padding: 12px 4px;
+  border: 2px solid #33334d;
+  border-radius: 10px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.owner-options input:checked + span {
+  border-color: var(--accent);
+  background: var(--accent-dark);
+}
+
+.owner-options input:focus-visible + span {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
 .result-actions {
   margin-top: 14px;
 }
