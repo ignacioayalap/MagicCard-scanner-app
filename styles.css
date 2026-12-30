@@ -161,7 +161,7 @@ button:active,
   opacity: 0.8;
 }
 
-:is(button, a, input, textarea):focus-visible,
+:is(button, a, input, textarea, summary):focus-visible,
 .owner-options input:focus-visible + span {
   outline: 2px solid var(--sky);
   outline-offset: 2px;
@@ -289,6 +289,54 @@ canvas#preview {
   line-height: 1.25;
   resize: none;
   field-sizing: content;
+}
+
+.result-fields .hint {
+  margin: 8px 0 0;
+  font-size: 0.9375rem;
+}
+
+.version-picker {
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.version-picker summary {
+  padding: 12px 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.version-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  max-height: 60vh;
+  padding: 0 10px 10px;
+  overflow-y: auto;
+}
+
+.version-grid button {
+  margin: 0;
+  padding: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.version-grid button[aria-pressed="true"] {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+.version-grid img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 488 / 680;
+  margin-bottom: 6px;
+  border-radius: 4.75% / 3.5%;
+  background: var(--field);
 }
 
 .owner-picker {
