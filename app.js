@@ -125,12 +125,30 @@ async function runVisionAndSearch(canvas) {
     showCard(card);
   } catch (err) {
     console.error("Vision error:", err);
-    const hint = String(err.message).includes("API key not valid")
-      ? " La API key de Gemini no es válida: creá una nueva en AI Studio y actualizá el secret."
-      : "";
-    setStatus(els.ocrStatus, `Error: ${err.message}.${hint} Escribi el nombre a mano.`, "err");
+    setStatus(els.ocrStatus, `${err.message.replace(/\.?$/, ".")} También podés escribir el nombre abajo.`, "err");
     els.manualSection.hidden = false;
   }
+}
+
+// Traduce el error de Gemini a qué pasó y qué hacer. El detalle completo queda en la consola.
+function geminiErrorMessage(status, body) {
+  if (status === 429) {
+    // Google indica qué cuota se agotó en quotaId, ej: "GenerateRequestsPerDayPerProjectPerModel-FreeTier".
+    if (/PerDay/i.test(body)) {
+      return "Llegaron al límite diario de fotos de Gemini, que comparten entre todos. Se renueva a la madrugada (429).";
+    }
+    if (/PerMinute/i.test(body)) {
+      return "Llegaron al límite de fotos por minuto de Gemini, que comparten entre todos. Esperá un minuto y sacá la foto de nuevo (429).";
+    }
+    return "Llegaron al límite de uso de Gemini, que comparten entre todos. Esperá un minuto; si sigue igual, probá mañana (429).";
+  }
+  if (status >= 500) {
+    return `Los servidores de Google están saturados o con problemas; no es un límite de ustedes. Probá de nuevo en unos segundos (${status}).`;
+  }
+  if (body.includes("API key not valid")) {
+    return `La API key de Gemini no es válida: creá una nueva en AI Studio y actualizá el secret (${status}).`;
+  }
+  return `Gemini rechazó la consulta (${status}): ${body.slice(0, 120)}.`;
 }
 
 async function identifyCardWithGemini(base64Data, apiKey) {
@@ -156,14 +174,15 @@ async function identifyCardWithGemini(base64Data, apiKey) {
 
   if (!response.ok) {
     const errBody = await response.text();
-    throw new Error(`Gemini ${response.status}: ${errBody.slice(0, 120)}`);
+    console.error(`Gemini ${response.status}:`, errBody);
+    throw new Error(geminiErrorMessage(response.status, errBody));
   }
 
   const data = await response.json();
   
   // Detectar si Gemini bloqueó la respuesta por safety filters
   if (!data.candidates || data.candidates.length === 0) {
-    throw new Error("Gemini no devolvió candidatos (posible filtro de seguridad)");
+    throw new Error("Gemini no devolvió candidatos (posible filtro de seguridad).");
   }
   
   const textResponse = data.candidates[0].content.parts[0].text;
@@ -174,7 +193,7 @@ async function identifyCardWithGemini(base64Data, apiKey) {
   } catch (e) {
     // Si no puede parsear JSON, intentar extraer el nombre del texto libre
     console.warn("Gemini respuesta no-JSON:", textResponse);
-    throw new Error(`Gemini respondió pero no en formato JSON: "${textResponse.slice(0, 80)}"`);
+    throw new Error(`Gemini respondió pero no en formato JSON: "${textResponse.slice(0, 80)}".`);
   }
 }
 
