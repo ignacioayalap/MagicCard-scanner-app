@@ -24,6 +24,11 @@ const els = {
   foilToggleBtn: document.getElementById("foilToggleBtn"),
   cardFoilCheckbox: document.getElementById("cardFoilCheckbox"),
 
+  priceNote: document.getElementById("priceNote"),
+  versionPicker: document.getElementById("versionPicker"),
+  versionSummary: document.getElementById("versionSummary"),
+  versionGrid: document.getElementById("versionGrid"),
+
   manualSection: document.getElementById("manualSection"),
   manualNameInput: document.getElementById("manualNameInput"),
   manualSearchBtn: document.getElementById("manualSearchBtn"),
@@ -87,13 +92,14 @@ els.cameraInput.addEventListener("change", async (e) => {
   ctx.drawImage(imgBitmap, 0, 0, canvas.width, canvas.height);
   canvas.hidden = false;
 
-  // Reducimos resolución específicamente para Gemini (1024px es más que suficiente)
+  // Gemini recibe más resolución que la vista previa: necesita leer la línea chica
+  // de abajo a la izquierda (edición, número e idioma), que define la versión exacta.
   const geminiCanvas = document.createElement("canvas");
-  const maxGeminiWidth = 1024;
-  const gScale = Math.min(1, maxGeminiWidth / canvas.width);
-  geminiCanvas.width = canvas.width * gScale;
-  geminiCanvas.height = canvas.height * gScale;
-  geminiCanvas.getContext("2d").drawImage(canvas, 0, 0, geminiCanvas.width, geminiCanvas.height);
+  const maxGeminiSide = 2048;
+  const gScale = Math.min(1, maxGeminiSide / Math.max(imgBitmap.width, imgBitmap.height));
+  geminiCanvas.width = Math.round(imgBitmap.width * gScale);
+  geminiCanvas.height = Math.round(imgBitmap.height * gScale);
+  geminiCanvas.getContext("2d").drawImage(imgBitmap, 0, 0, geminiCanvas.width, geminiCanvas.height);
 
   await runVisionAndSearch(geminiCanvas);
 });
@@ -101,34 +107,43 @@ els.cameraInput.addEventListener("change", async (e) => {
 async function runVisionAndSearch(canvas) {
   setStatus(els.ocrStatus, "Analizando imagen con IA (Gemini)...");
   try {
-    const base64Image = canvas.toDataURL("image/jpeg", 0.75).split(",")[1];
+    const base64Image = canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
     
     const cardData = await identifyCardWithGemini(base64Image, GEMINI_API_KEY);
     
-    if (!cardData || !cardData.name) {
+    if (!cardData || !(cardData.name || cardData.printed_name)) {
       setStatus(els.ocrStatus, "La IA no pudo identificar la carta. Escribí el nombre a mano abajo.", "err");
       els.manualSection.hidden = false;
       return;
     }
 
-    setStatus(els.ocrStatus, `Leído: "${cardData.name}" (Set: ${cardData.set || '?'}). Buscando en Scryfall...`);
-    const card = await searchScryfall(cardData.name, cardData.set);
+    const readName = cardData.printed_name || cardData.name;
+    setStatus(els.ocrStatus, `Leído: "${readName}". Buscando en Scryfall...`);
+    const { card, exact } = await findScannedCard(cardData);
 
     if (!card) {
       setStatus(els.ocrStatus, "No se encontró en Scryfall. Corregí el nombre abajo.", "err");
-      els.manualNameInput.value = cardData.name;
+      els.manualNameInput.value = readName;
       els.manualSection.hidden = false;
       return;
     }
 
-    setStatus(els.ocrStatus, "¡Carta identificada! ✓", "ok");
-    showCard(card);
+    await presentCard(card, { lang: normalizeLang(cardData.lang), exact, statusEl: els.ocrStatus });
   } catch (err) {
     console.error("Vision error:", err);
     setStatus(els.ocrStatus, `${err.message.replace(/\.?$/, ".")} También podés escribir el nombre abajo.`, "err");
     els.manualSection.hidden = false;
   }
 }
+
+const GEMINI_PROMPT = `Identify this Magic: The Gathering card from the photo. The card may be printed in any language, often Spanish.
+Return ONLY a JSON object with these string fields:
+- "name": the official English card name. If the card is not in English, identify it by its art, mana cost, type and rules text; do not translate the title literally.
+- "printed_name": the title exactly as printed on the card, in its original language, with accents.
+- "set": the set code printed in the bottom-left corner (e.g. "SOA"). If it is not printed, deduce it from the expansion symbol only if you are sure.
+- "number": the collector number printed in the bottom-left corner (e.g. "0031" or "149/249").
+- "lang": the language code printed next to the set code (e.g. "EN", "SP", "ES"). If it is not printed, the language of the rules text.
+Copy "set" and "number" character by character. Use an empty string for anything you cannot read; never guess the number.`;
 
 // Traduce el error de Gemini a qué pasó y qué hacer. El detalle completo queda en la consola.
 function geminiErrorMessage(status, body) {
@@ -157,10 +172,11 @@ async function identifyCardWithGemini(base64Data, apiKey) {
   const payload = {
     contents: [{
       parts: [
-        { text: "Identify this Magic: The Gathering card. Return ONLY a valid JSON object with 'name' (the exact card name in English) and 'set' (the 3-letter set code if visible or guessable from the expansion symbol, otherwise empty string). Example: {\"name\": \"Black Lotus\", \"set\": \"lea\"}. Do not include markdown formatting or backticks, just the raw JSON." },
+        { text: GEMINI_PROMPT },
         { inline_data: { mime_type: "image/jpeg", data: base64Data } }
       ]
-    }]
+    }],
+    generationConfig: { temperature: 0, responseMimeType: "application/json" }
   };
 
   const response = await fetch(url, {
@@ -199,22 +215,127 @@ async function identifyCardWithGemini(base64Data, apiKey) {
 
 // --------------------------- Scryfall ---------------------------
 
-async function scryfallFuzzy(name) {
-  const url = `https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(name)}`;
-  const res = await fetch(url);
-  if (!res.ok) return null;
-  return res.json();
+// Scryfall admite unas 2 búsquedas por segundo y unas 10 consultas directas por segundo.
+let scryfallQueue = Promise.resolve();
+
+function scryfallGet(path) {
+  const pause = /^\/cards\/(search|named)/.test(path) ? 500 : 100;
+  const request = scryfallQueue.then(async () => {
+    const res = await fetch(`https://api.scryfall.com${path}`);
+    if (res.ok) return res.json();
+    if (res.status === 404) return null; // no existe esa carta
+    throw new Error(`Scryfall no respondió bien (${res.status}). Probá de nuevo en un minuto.`);
+  });
+  scryfallQueue = request.catch(() => {}).then(() => sleep(pause));
+  return request;
 }
 
-async function searchScryfall(name, setCode) {
-  if (setCode) {
-    const url = `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}&set=${encodeURIComponent(setCode.toLowerCase())}`;
-    const res = await fetch(url);
-    if (res.ok) return res.json();
-    await sleep(100); // Pausa antes del fallback para no saturar Scryfall
+function scryfallSearch(query, params = "") {
+  return scryfallGet(`/cards/search?q=${encodeURIComponent(query)}${params}`);
+}
+
+function scryfallPrint(set, number, lang) {
+  const path = [set, number, lang].filter(Boolean).map(encodeURIComponent).join("/");
+  return scryfallGet(`/cards/${path}`);
+}
+
+// Las cartas imprimen algunos códigos de idioma distintos a los de Scryfall (ej: SP = español).
+const PRINTED_LANGS = { sp: "es", jp: "ja", kr: "ko", cs: "zhs", ct: "zht" };
+const SCRYFALL_LANGS = ["en", "es", "fr", "de", "it", "pt", "ja", "ko", "ru", "zhs", "zht"];
+
+function normalizeLang(lang) {
+  const code = String(lang || "").trim().toLowerCase();
+  const mapped = PRINTED_LANGS[code] || code;
+  return SCRYFALL_LANGS.includes(mapped) ? mapped : "en";
+}
+
+// "0031" -> "31", "149/249" -> "149"
+function normalizeNumber(number) {
+  return String(number || "").trim().split("/")[0].trim().replace(/^0+(?=\d)/, "").toLowerCase();
+}
+
+function normalizeName(name) {
+  return String(name || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+// Todos los nombres de una carta: en inglés, impreso y los de cada cara.
+function hasName(card, name) {
+  const wanted = normalizeName(name);
+  if (!wanted) return false;
+  return [card, ...(card.card_faces || [])]
+    .flatMap((c) => [c.name, c.printed_name, c.flavor_name])
+    .some((n) => normalizeName(n) === wanted);
+}
+
+// Devuelve la carta y si la versión es segura (leída del número de colección).
+async function findScannedCard({ name, printed_name: printedName, set, number, lang }) {
+  const setCode = String(set || "").trim().toLowerCase();
+  const collectorNumber = normalizeNumber(number);
+  const language = normalizeLang(lang);
+
+  if (setCode && collectorNumber) {
+    const print = await scryfallPrint(setCode, collectorNumber);
+    // Se comprueba el nombre: con un dígito mal leído saldría otra carta.
+    if (print && (hasName(print, name) || hasName(print, printedName))) {
+      return { card: print, exact: true };
+    }
+    if (print && language !== "en") {
+      const localized = await scryfallPrint(setCode, collectorNumber, language);
+      if (localized && hasName(localized, printedName)) return { card: print, exact: true };
+    }
   }
-  // Fallback a fuzzy search si no hay set o si falló la búsqueda exacta
-  return await scryfallFuzzy(name);
+
+  // El nombre impreso es lo que se ve en la carta; la traducción de la IA puede fallar.
+  let card = null;
+  if (language !== "en" && printedName) card = await findByPrintedName(printedName, language);
+  if (!card) card = await findByName(name || printedName);
+  if (card && setCode && card.set !== setCode) {
+    card = (await scryfallGet(`/cards/named?exact=${encodeURIComponent(card.name)}&set=${encodeURIComponent(setCode)}`)) || card;
+  }
+  return { card, exact: false };
+}
+
+// Busca por el título tal como está impreso en otro idioma.
+async function findByPrintedName(name, lang) {
+  const clean = name.replace(/["\\]/g, "").trim();
+  if (!clean) return null;
+  const result = await scryfallSearch(`!"${clean}" lang:${lang || "any"}`, "&unique=prints&order=released");
+  const cards = result?.data || [];
+  // Scryfall ignora los acentos: "Relámpago" (es) también trae "Relâmpago" (pt).
+  const sameSpelling = (c) =>
+    [c, ...(c.card_faces || [])].some((f) => f.printed_name?.toLowerCase() === clean.toLowerCase());
+  const match = cards.find((c) => sameSpelling(c) && c.lang === "es") || cards.find(sameSpelling) || cards[0];
+  return match ? scryfallGet(`/cards/named?exact=${encodeURIComponent(match.name)}`) : null;
+}
+
+// Acepta el nombre en inglés o en otro idioma.
+async function findByName(name) {
+  return (
+    (await scryfallGet(`/cards/named?exact=${encodeURIComponent(name)}`)) ||
+    (await findByPrintedName(name)) ||
+    (await scryfallGet(`/cards/named?fuzzy=${encodeURIComponent(name)}`))
+  );
+}
+
+// Usa la imagen y el link de la carta en su idioma, con los precios de la versión en inglés
+// (las traducciones vienen sin precio en Scryfall).
+async function localizeCard(card, lang) {
+  if (lang === "en" || card.lang === lang) return card;
+  const localized = await scryfallPrint(card.set, card.collector_number, lang).catch(() => null);
+  if (!localized) return card;
+  const hasImage = extractImageUrl(localized) && !["placeholder", "missing"].includes(localized.image_status);
+  return {
+    ...card,
+    lang,
+    pricesFromEnglish: true,
+    scryfall_uri: localized.scryfall_uri,
+    ...(hasImage && { image_uris: localized.image_uris, card_faces: localized.card_faces }),
+  };
 }
 
 function sleep(ms) {
@@ -244,43 +365,104 @@ function updatePriceFields() {
   els.cardPriceEur.value = eur ? `€${eur}` : "N/D";
 }
 
+function formatEdition(card) {
+  if (!card.set_name) return "";
+  const lang = card.lang && card.lang !== "en" ? ` ${card.lang.toUpperCase()}` : "";
+  return `${card.set_name} (${(card.set || "").toUpperCase()}) #${card.collector_number}${lang}`;
+}
+
 function showCard(card) {
   currentCard = card;
   els.cardImage.src = extractImageUrl(card);
   els.cardName.value = card.name || "";
-  els.cardSet.value = card.set_name ? `${card.set_name} (${(card.set || "").toUpperCase()})` : "";
+  els.cardSet.value = formatEdition(card);
+  els.priceNote.hidden = !card.pricesFromEnglish;
   els.cardFoilCheckbox.checked = isFoil;
   updatePriceFields();
   els.resultSection.hidden = false;
   els.sheetStatus.textContent = "";
 }
 
+// --------------------------- Elegir versión por el arte ---------------------------
+
+let presentId = 0; // descarta respuestas de una carta anterior
+
+async function presentCard(card, { lang = "en", exact = false, statusEl }) {
+  const id = ++presentId;
+  els.versionPicker.hidden = true;
+  els.versionPicker.open = false;
+  const localized = await localizeCard(card, lang);
+  if (id !== presentId) return;
+  showCard(localized);
+  setStatus(statusEl, "¡Carta identificada! ✓", "ok");
+
+  const result = await scryfallSearch(`!"${card.name}" game:paper`, "&unique=prints&order=released").catch(() => null);
+  if (id !== presentId) return;
+  const versions = result?.data || [];
+  if (versions.length < 2) return;
+
+  els.versionSummary.textContent = `Elegir otra versión (${result.total_cards})`;
+  els.versionGrid.replaceChildren(...versions.map((version) => versionButton(version, lang)));
+  markVersion(card);
+  els.versionPicker.hidden = false;
+  if (!exact) {
+    els.versionPicker.open = true;
+    setStatus(statusEl, "Carta encontrada, pero no pude confirmar la versión. Elegí abajo la que tenga el mismo arte.");
+  }
+}
+
+function versionButton(version, lang) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.dataset.id = version.id;
+
+  const img = document.createElement("img");
+  img.loading = "lazy";
+  img.alt = "";
+  img.src = extractImageUrl(version).replace("/normal/", "/small/");
+
+  const label = document.createElement("span");
+  label.textContent = `${version.set_name} #${version.collector_number}`;
+
+  button.append(img, label);
+  button.addEventListener("click", async () => {
+    const id = ++presentId;
+    markVersion(version);
+    const localized = await localizeCard(version, lang);
+    if (id !== presentId) return;
+    showCard(localized);
+    els.versionPicker.open = false;
+    els.cardImage.scrollIntoView({ block: "center" });
+  });
+  return button;
+}
+
+function markVersion(card) {
+  for (const button of els.versionGrid.children) {
+    button.setAttribute("aria-pressed", String(button.dataset.id === card.id));
+  }
+}
+
 // --------------------------- Búsqueda manual / re-búsqueda ---------------------------
 
-els.manualSearchBtn.addEventListener("click", async () => {
-  const name = els.manualNameInput.value.trim();
+async function searchByName(name, statusEl) {
   if (!name) return;
-  setStatus(els.ocrStatus, "Buscando en Scryfall...");
-  const card = await scryfallFuzzy(name);
-  if (!card) {
-    setStatus(els.ocrStatus, "No se encontró ninguna carta con ese nombre.", "err");
-    return;
+  setStatus(statusEl, "Buscando en Scryfall...");
+  try {
+    const card = await findByName(name);
+    if (!card) {
+      setStatus(statusEl, "No se encontró ninguna carta con ese nombre.", "err");
+      return;
+    }
+    await presentCard(card, { statusEl });
+  } catch (err) {
+    console.error(err);
+    setStatus(statusEl, "No se pudo buscar en Scryfall. Revisá la conexión y probá de nuevo.", "err");
   }
-  setStatus(els.ocrStatus, "¡Carta identificada! ✓", "ok");
-  showCard(card);
-});
+}
 
-els.researchBtn.addEventListener("click", async () => {
-  const name = els.cardName.value.trim();
-  if (!name) return;
-  setStatus(els.sheetStatus, "Buscando de nuevo...");
-  const card = await scryfallFuzzy(name);
-  if (!card) {
-    setStatus(els.sheetStatus, "No se encontró ninguna carta con ese nombre.", "err");
-    return;
-  }
-  showCard(card);
-});
+els.manualSearchBtn.addEventListener("click", () => searchByName(els.manualNameInput.value.trim(), els.ocrStatus));
+els.researchBtn.addEventListener("click", () => searchByName(els.cardName.value.trim(), els.sheetStatus));
 
 // --------------------------- Persona (hoja de destino) ---------------------------
 
