@@ -3,8 +3,8 @@
   "short_name": "MTG Scanner",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#141420",
-  "theme_color": "#141420",
+  "background_color": "#0e0a2a",
+  "theme_color": "#0e0a2a",
   "orientation": "portrait",
   "icons": []
 }

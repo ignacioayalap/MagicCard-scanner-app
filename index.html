@@ -4,10 +4,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#141420">
+  <meta name="theme-color" content="#0e0a2a">
   <title>MTG Scanner</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&amp;family=Grenze:wght@500;600&amp;display=swap">
+  <link rel="stylesheet" href="styles.css?v=8">
 </head>
 
 <body>
@@ -42,7 +45,7 @@
             <input type="text" id="cardName">
           </label>
           <label>Edición
-            <input type="text" id="cardSet" readonly>
+            <textarea id="cardSet" rows="2" readonly></textarea>
           </label>
           <label class="foil-checkbox">
             <input type="checkbox" id="cardFoilCheckbox"> Es Foil
@@ -74,8 +77,8 @@
 
     <section id="manualSection" class="card" hidden>
       <h2>¿No se leyó bien el nombre?</h2>
-      <p class="hint">Escribilo manualmente y volvé a buscar.</p>
-      <input type="text" id="manualNameInput" placeholder="Nombre de la carta (en inglés funciona mejor)">
+      <p class="hint">Escribilo a mano, mejor en inglés, y volvé a buscar.</p>
+      <input type="text" id="manualNameInput" placeholder="Ej.: Lightning Bolt" aria-label="Nombre de la carta">
       <button id="manualSearchBtn">Buscar en Scryfall</button>
     </section>
 
