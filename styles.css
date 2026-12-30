@@ -146,6 +146,7 @@ button.primary {
 }
 
 button:active,
+.sheet-link:active,
 .capture-btn:active {
   opacity: 0.8;
 }
@@ -167,6 +168,18 @@ button:active,
   cursor: pointer;
 }
 
+.sheet-link {
+  display: block;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
 .toggle-btn {
   margin: 0 0 10px;
 }
@@ -180,6 +193,8 @@ button:active,
 
 .result-fields .foil-checkbox {
   display: flex;
+  flex: none;
+  padding: 10px 0;
   align-items: center;
   gap: 8px;
   color: var(--text);
@@ -210,21 +225,31 @@ canvas#preview {
 
 /* --------------------------- Resultado --------------------------- */
 
-.result-box {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-}
-
+/* La carta va grande para poder leerla y confirmar que es la correcta. */
 .result-box img {
-  width: 130px;
-  border-radius: 7px;
-  flex-shrink: 0;
+  display: block;
+  width: min(100%, 300px);
+  aspect-ratio: 488 / 680;
+  margin: 0 auto 18px;
+  border-radius: 4.75% / 3.5%;
+  background: var(--field); /* se ve mientras carga la foto */
 }
 
-.result-fields {
+.price-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.price-row label {
   flex: 1;
   min-width: 0;
+  margin-bottom: 0;
+}
+
+.result-fields .price-row input[type="text"] {
+  font-size: 1.375rem;
+  font-weight: 700;
 }
 
 .result-fields label {

@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&amp;family=Grenze:wght@500;600&amp;display=swap">
-  <link rel="stylesheet" href="styles.css?v=8">
+  <link rel="stylesheet" href="styles.css?v=10">
 </head>
 
 <body>
@@ -48,15 +48,17 @@
           <label>Edición
             <textarea id="cardSet" rows="2" readonly></textarea>
           </label>
-          <label class="foil-checkbox">
-            <input type="checkbox" id="cardFoilCheckbox"> Es Foil
-          </label>
-          <label>Precio USD
-            <input type="text" id="cardPriceUsd" readonly>
-          </label>
-          <label>Precio EUR
-            <input type="text" id="cardPriceEur" readonly>
-          </label>
+          <div class="price-row">
+            <label>Precio USD
+              <input type="text" id="cardPriceUsd" readonly>
+            </label>
+            <label>Precio EUR
+              <input type="text" id="cardPriceEur" readonly>
+            </label>
+            <label class="foil-checkbox">
+              <input type="checkbox" id="cardFoilCheckbox"> Es Foil
+            </label>
+          </div>
         </div>
       </div>
 
@@ -82,6 +84,9 @@
       <input type="text" id="manualNameInput" placeholder="Ej.: Lightning Bolt" aria-label="Nombre de la carta">
       <button id="manualSearchBtn">Buscar en Scryfall</button>
     </section>
+
+    <a class="sheet-link" href="https://docs.google.com/spreadsheets/d/1dpeyCQjf6a9nmR7cE7AeFXy8yf2o80d-fzcpLxdpTtA/edit"
+      target="_blank" rel="noopener">📋 Ver planilla</a>
 
   </main>
 
