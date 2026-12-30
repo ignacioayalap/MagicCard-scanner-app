@@ -34,6 +34,21 @@ const els = {
   manualSearchBtn: document.getElementById("manualSearchBtn"),
 };
 
+// Si falta un elemento, la página guardada es de una versión anterior a este código:
+// se borra esa copia y se recarga una sola vez.
+const RELOAD_KEY = "mtg-scanner-reloaded";
+if (Object.values(els).includes(null)) {
+  if (!sessionStorage.getItem(RELOAD_KEY)) {
+    sessionStorage.setItem(RELOAD_KEY, "1");
+    caches
+      .keys()
+      .then((names) => Promise.all(names.map((name) => caches.delete(name))))
+      .finally(() => location.reload());
+  }
+} else {
+  sessionStorage.removeItem(RELOAD_KEY);
+}
+
 let currentCard = null; // último resultado de Scryfall
 let isFoil = false; // si la carta escaneada/seleccionada es foil
 

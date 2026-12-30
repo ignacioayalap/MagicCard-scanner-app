@@ -1,9 +1,9 @@
-const CACHE = "mtg-scanner-v20";
+const CACHE = "mtg-scanner-v21";
 const ASSETS = ["./", "index.html", "styles.css?v=14", "fondo.webp", "fonts/enchanted-land.otf", "manifest.json"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).catch(() => {})
+    caches.open(CACHE).then((cache) => cache.addAll(ASSETS.map((url) => new Request(url, { cache: "reload" })))).catch(() => {})
   );
   self.skipWaiting();
 });
@@ -24,15 +24,19 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) return;
+  if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
 
-  // Siempre ir a red para archivos que cambian entre deploys.
-  if (url.pathname.endsWith("/config.js") || url.pathname.endsWith("/app.js")) {
-    event.respondWith(fetch(event.request));
+  // Fuentes e imágenes casi no cambian: primero la copia guardada.
+  if (/\.(otf|webp)$/.test(url.pathname)) {
+    event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request)));
     return;
   }
 
+  // Página, estilos y código van siempre juntos desde la red, para no mezclar versiones
+  // después de un deploy. La copia guardada solo se usa sin conexión.
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    fetch(event.request.url, { cache: "no-cache" }).catch(async () => {
+      return (await caches.match(event.request)) || Response.error();
+    })
   );
 });
