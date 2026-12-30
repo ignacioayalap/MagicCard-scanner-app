@@ -4,17 +4,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#141420">
+  <meta name="theme-color" content="#0e0a2a">
   <title>MTG Scanner</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="preload" href="fonts/enchanted-land.otf" as="font" type="font/otf" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&amp;display=swap">
+  <link rel="stylesheet" href="styles.css?v=13">
 </head>
 
 <body>
 
   <header class="app-header">
     <h1>MTG Scanner</h1>
-    <p class="subtitle">Escaneá la carta, revisá que se identificó bien y cargala en la planilla putito</p>
+    <p class="subtitle">Escaneá la carta, revisá que se identificó bien y cargala en tu planilla</p>
   </header>
 
   <main>
@@ -22,9 +27,9 @@
     <!-- Escaneo -->
     <section class="card">
       <h2>Escanear carta</h2>
-      <button type="button" id="foilToggleBtn" class="toggle-btn" aria-pressed="false">✨ Foil: No</button>
+      <button type="button" id="foilToggleBtn" class="toggle-btn" aria-pressed="false">Foil: No 🌟</button>
       <label class="capture-btn" for="cameraInput">
-        📷 Sacar foto de la carta
+        Sacar foto 📷
         <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
       </label>
       <canvas id="preview" hidden></canvas>
@@ -42,17 +47,19 @@
             <input type="text" id="cardName">
           </label>
           <label>Edición
-            <input type="text" id="cardSet" readonly>
+            <textarea id="cardSet" rows="2" readonly></textarea>
           </label>
-          <label class="foil-checkbox">
-            <input type="checkbox" id="cardFoilCheckbox"> Es Foil
-          </label>
-          <label>Precio USD
-            <input type="text" id="cardPriceUsd" readonly>
-          </label>
-          <label>Precio EUR
-            <input type="text" id="cardPriceEur" readonly>
-          </label>
+          <div class="price-row">
+            <label>Precio USD
+              <input type="text" id="cardPriceUsd" readonly>
+            </label>
+            <label>Precio EUR
+              <input type="text" id="cardPriceEur" readonly>
+            </label>
+            <label class="foil-checkbox">
+              <input type="checkbox" id="cardFoilCheckbox"> Es Foil
+            </label>
+          </div>
         </div>
       </div>
 
@@ -66,24 +73,26 @@
       </fieldset>
 
       <div class="result-actions">
-        <button id="researchBtn">🔍 Buscar de nuevo con este nombre</button>
-        <button id="addToSheetBtn" class="primary">➕ Agregar a Google Sheets</button>
+        <button id="researchBtn">🔍 Buscar de nuevo por nombre</button>
+        <button id="addToSheetBtn" class="primary">➕ Añadir</button>
       </div>
       <p id="sheetStatus" class="status"></p>
     </section>
 
     <section id="manualSection" class="card" hidden>
       <h2>¿No se leyó bien el nombre?</h2>
-      <p class="hint">Escribilo manualmente y volvé a buscar.</p>
-      <input type="text" id="manualNameInput" placeholder="Nombre de la carta (en inglés funciona mejor)">
+      <p class="hint">Escribilo a mano, mejor en inglés, y volvé a buscar.</p>
+      <input type="text" id="manualNameInput" placeholder="Ej.: Lightning Bolt" aria-label="Nombre de la carta">
       <button id="manualSearchBtn">Buscar en Scryfall</button>
     </section>
+
+    <a class="sheet-link" href="https://docs.google.com/spreadsheets/d/1dpeyCQjf6a9nmR7cE7AeFXy8yf2o80d-fzcpLxdpTtA/edit"
+      target="_blank" rel="noopener">📋 Ver planilla</a>
 
   </main>
 
   <footer>
-    <p>Datos de cartas y precios vía <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a> (gratis,
-      sin API key).</p>
+    <p>Datos de cartas y precios vía <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a> </p>
   </footer>
 
   <script src="config.js?v=6"></script>
