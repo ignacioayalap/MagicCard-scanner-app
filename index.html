@@ -7,14 +7,14 @@
   <meta name="theme-color" content="#141420">
   <title>MTG Scanner</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=7">
 </head>
 
 <body>
 
   <header class="app-header">
-    <h1>🪄 MTG Scanner</h1>
-    <p class="subtitle">Escaneá una carta y cargala en tu Google Sheet</p>
+    <h1>MTG Scanner</h1>
+    <p class="subtitle">Escaneá la carta, revisá que se identificó bien y cargala en la planilla putito</p>
   </header>
 
   <main>
@@ -22,6 +22,7 @@
     <!-- Escaneo -->
     <section class="card">
       <h2>Escanear carta</h2>
+      <button type="button" id="foilToggleBtn" class="toggle-btn" aria-pressed="false">✨ Foil: No</button>
       <label class="capture-btn" for="cameraInput">
         📷 Sacar foto de la carta
         <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
@@ -42,6 +43,9 @@
           </label>
           <label>Edición
             <input type="text" id="cardSet" readonly>
+          </label>
+          <label class="foil-checkbox">
+            <input type="checkbox" id="cardFoilCheckbox"> Es Foil
           </label>
           <label>Precio USD
             <input type="text" id="cardPriceUsd" readonly>
@@ -82,8 +86,8 @@
       sin API key).</p>
   </footer>
 
-  <script src="config.js?v=3"></script>
-  <script src="app.js?v=4"></script>
+  <script src="config.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 
 </html>

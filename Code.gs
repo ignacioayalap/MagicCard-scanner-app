@@ -11,8 +11,8 @@
 
 // Personas que pueden guardar cartas: cada una tiene su propia hoja (pestaña).
 // Si cambiás esta lista, cambiá también las opciones de "owner" en index.html.
-const OWNERS = ["Agusto", "Javi", "Nacho"];
-const HEADERS = ["Fecha", "Imagen", "Nombre", "Edición", "Precio USD", "Precio EUR", "Link Scryfall"];
+const OWNERS = ["Sindy", "Javi", "Nacho"];
+const HEADERS = ["Fecha", "Imagen", "Nombre", "Edición", "Foil", "Precio USD", "Precio EUR", "Link Scryfall"];
 
 function doPost(e) {
   try {
@@ -27,6 +27,7 @@ function doPost(e) {
       data.imageUrl ? `=IMAGE("${data.imageUrl}")` : "",
       data.name || "",
       data.setName || "",
+      data.foil ? "Sí" : "No",
       data.priceUsd || "",
       data.priceEur || "",
       data.scryfallUri || "",
